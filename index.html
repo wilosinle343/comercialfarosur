@@ -2601,8 +2601,8 @@ window.FARO_CONFIG = {
         '<div class="product-media tone-' + ((i % 6) + 1) + '">' +
           (badge ? '<span class="badge ' + badgeClass(badge) + '">' + esc(badge) + '</span>' : '') +
           '<span class="product-emoji" data-edit="products.' + i + '.emoji">' + esc(p.emoji || 'ðŸ“¦') + '</span>' +
-          (mainImg ? '<img src="' + esc(mainImg) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.remove()" style="cursor:zoom-in" onclick="openZoom(this.src)">' : '') +
-          (imgs.length > 1 ? '<div class="prod-thumbs">' + imgs.slice(1).map(function (u) { var su = safeImg(u); return su ? '<img src="' + esc(su) + '" alt="" loading="lazy" onclick="openZoom(this.src)">' : ''; }).join('') + '</div>' : '') +
+          (mainImg ? '<img src="' + esc(mainImg) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.remove()" style="cursor:zoom-in" onclick="openZoom(this)">' : '') +
+          (imgs.length > 1 ? '<div class="prod-thumbs">' + imgs.slice(1).map(function (u) { var su = safeImg(u); return su ? '<img src="' + esc(su) + '" alt="" loading="lazy" style="cursor:zoom-in" onclick="openZoom(this)">' : ''; }).join('') + '</div>' : '') +
         '</div>' +
         '<div class="product-body">' +
           '<div class="product-cat" data-edit="products.' + i + '.category">' + esc(p.category) + '</div>' +
@@ -3781,13 +3781,57 @@ window.FARO_CONFIG = {
   });
   </script>
 
-  <div id="zoomModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;align-items:center;justify-content:center;cursor:zoom-out;" onclick="closeZoom()">
-    <img id="zoomImg" src="" alt="" style="max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+  <div id="zoomModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;align-items:center;justify-content:center;cursor:zoom-out;" onclick="closeZoom()">
+    <button id="zoomPrev" onclick="event.stopPropagation();zoomNav(-1);" style="display:none;position:absolute;left:20px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:50%;width:48px;height:48px;font-size:24px;cursor:pointer;z-index:10000;" aria-label="Anterior">&#10094;</button>
+    <img id="zoomImg" src="" alt="" style="max-width:85vw;max-height:85vh;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+    <button id="zoomNext" onclick="event.stopPropagation();zoomNav(1);" style="display:none;position:absolute;right:20px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:50%;width:48px;height:48px;font-size:24px;cursor:pointer;z-index:10000;" aria-label="Siguiente">&#10095;</button>
+    <div id="zoomCounter" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;background:rgba(0,0,0,0.5);padding:4px 12px;border-radius:999px;"></div>
   </div>
   <script>
-  function openZoom(src){ var m=document.getElementById('zoomModal'); var i=document.getElementById('zoomImg'); if(!m||!i||!src) return; i.src=src; m.style.display='flex'; }
-  function closeZoom(){ var m=document.getElementById('zoomModal'); if(m) m.style.display='none'; }
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeZoom(); });
+  var zoomState = { imgs: [], idx: 0 };
+  function openZoom(el) {
+    var media = el && el.closest ? el.closest('.product-media') : null;
+    var list = [];
+    if (media) {
+      media.querySelectorAll('img').forEach(function (im) { if (im && im.src) list.push(im.src); });
+    }
+    if (!list.length && el && el.src) list = [el.src];
+    if (!list.length) return;
+    var idx = (el && el.src) ? list.indexOf(el.src) : 0;
+    if (idx < 0) idx = 0;
+    zoomState = { imgs: list, idx: idx };
+    showZoom();
+  }
+  function showZoom() {
+    var m = document.getElementById('zoomModal');
+    var i = document.getElementById('zoomImg');
+    if (!m || !i || !zoomState.imgs.length) return;
+    i.src = zoomState.imgs[zoomState.idx];
+    m.style.display = 'flex';
+    updateZoomNav();
+  }
+  function zoomNav(dir) {
+    if (!zoomState.imgs.length) return;
+    zoomState.idx = (zoomState.idx + dir + zoomState.imgs.length) % zoomState.imgs.length;
+    showZoom();
+  }
+  function updateZoomNav() {
+    var prev = document.getElementById('zoomPrev');
+    var next = document.getElementById('zoomNext');
+    var counter = document.getElementById('zoomCounter');
+    var multi = zoomState.imgs.length > 1;
+    if (prev) prev.style.display = multi ? 'flex' : 'none';
+    if (next) next.style.display = multi ? 'flex' : 'none';
+    if (counter) counter.textContent = multi ? (zoomState.idx + 1) + ' / ' + zoomState.imgs.length : '';
+  }
+  function closeZoom() { var m = document.getElementById('zoomModal'); if (m) m.style.display = 'none'; }
+  document.addEventListener('keydown', function (e) {
+    var m = document.getElementById('zoomModal');
+    if (!m || m.style.display === 'none') return;
+    if (e.key === 'Escape') closeZoom();
+    if (e.key === 'ArrowLeft') zoomNav(-1);
+    if (e.key === 'ArrowRight') zoomNav(1);
+  });
   </script>
 </body>
 </html>
