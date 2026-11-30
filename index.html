@@ -1553,7 +1553,7 @@ window.FARO_CONFIG = {
       ]
     },
     {
-      "icon": "🎧",
+      "icon": "",
       "name": "Tecnología",
       "subs": [
         "Audio",
@@ -2561,7 +2561,7 @@ window.FARO_CONFIG = {
             return '' +
               '<article class="cat-card" style="--tint:' + tint + '">' +
                 '<div class="cat-top">' +
-                  '<span class="cat-icon" data-edit="categories.' + i + '.icon">' + esc(c.icon) + '</span>' +
+                  (function(){ var ic = String(c.icon||'').trim(); if (/^(https?:\/\/|data:image\/)/i.test(ic)) return '<span class="cat-icon"><img src="' + esc(ic) + '" alt="" style="width:100%;height:100%;object-fit:contain;" onerror="this.remove()"></span>'; return '<span class="cat-icon" data-edit="categories.' + i + '.icon">' + esc(ic) + '</span>'; })() +
                   '<h2 class="cat-name" data-edit="categories.' + i + '.name">' + esc(c.name) + '</h2>' +
                 '</div>' +
                 '<ul class="cat-subs">' +
@@ -2960,9 +2960,13 @@ window.FARO_CONFIG = {
         return '<div class="row-card">' +
           '<div class="row-head"><span class="row-num">' + (i + 1) + '</span><span class="row-title">' + esc(c.icon) + ' ' + esc(c.name) + '</span></div>' +
           '<div class="f3">' +
-            fText('Icono', 'categories.' + i + '.icon', c.icon) +
-            fText('Nombre', 'categories.' + i + '.name', c.name) +
-          '</div>' +
+             fText('Icono (emoji o URL)', 'categories.' + i + '.icon', c.icon) +
+             fText('Nombre', 'categories.' + i + '.name', c.name) +
+           '</div>' +
+           '<div class="f2" style="margin-top:6px;">' +
+             '<label class="file-btn">Subir icono<input type="file" accept="image/*" data-upload="category-icon" data-index="' + i + '"></label>' +
+             (String(c.icon||'').match(/^https?:\/\//) ? '<button class="file-btn" type="button" data-cmd="clear-category-icon" data-index="' + i + '">Quitar icono</button>' : '<span></span>') +
+           '</div>' +
           '<div class="fgroup"><label>SubcategorÃ­as (separadas por coma)</label><textarea data-commas="categories.' + i + '.subs" rows="2">' + esc((c.subs || []).join(', ')) + '</textarea></div>' +
           rowActions('categories', i, cfg.categories.length) +
         '</div>';
@@ -3195,6 +3199,8 @@ window.FARO_CONFIG = {
           cfg.products[index].images = cfg.products[index].images || [];
           while (cfg.products[index].images.length <= slot) cfg.products[index].images.push('');
           cfg.products[index].images[slot] = dataUrl;
+        } else if (kind === 'category-icon' && cfg.categories[index]) {
+          cfg.categories[index].icon = dataUrl;
         }
         saveNow();
         renderPage();
@@ -3586,7 +3592,15 @@ window.FARO_CONFIG = {
       saveNow();
       renderPage();
       renderPanel(true);
-    } else if (action === 'clear-product-image') {
+    } else if (action === 'clear-category-icon') {
+       var ci = parseInt(cmd.dataset.index, 10);
+       if (cfg.categories[ci]) cfg.categories[ci].icon = '';
+       saveNow();
+       renderPage();
+       renderPanel(true);
+       toast('Icono eliminado');
+       return;
+     } else if (action === 'clear-product-image') {
       var idx = parseInt(cmd.dataset.index, 10);
        if (cfg.products[idx] && Array.isArray(cfg.products[idx].images)) {
          var sl = cmd.dataset.slot != null ? parseInt(cmd.dataset.slot, 10) : 0;
