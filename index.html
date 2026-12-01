@@ -2422,7 +2422,8 @@ window.FARO_CONFIG = {
   // Solo en tu PC (file:// o localhost) se permite usar localStorage para editar.
   var isLocalHost = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '');
   try {
-    var saved = isLocalHost ? localStorage.getItem(LS_KEY) : null;
+    var saved = null; // GitHub es la fuente principal: ignorar localStorage viejo en localhost
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
     cfg = saved ? merge(DEFAULTS, JSON.parse(saved)) : clone(DEFAULTS);
   } catch (err) {
     cfg = clone(DEFAULTS);
